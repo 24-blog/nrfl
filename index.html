@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nature of Reality: The Three Layers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Noto+Serif+JP:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --intensity: 1;
+    --bg: #0d0d0f;
+    --surface: #141418;
+    --border: rgba(255,255,255,0.07);
+    --gold: #c9a84c;
+    --gold-dim: rgba(201,168,76,0.15);
+    --text: #e8e4dc;
+    --text-muted: rgba(232,228,220,0.45);
+    --sun-glow: rgba(255,180,60,0.6);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Serif JP', serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* 背景の微細テクスチャ */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 50% -10%, rgba(201,168,76,0.08) 0%, transparent 60%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* 観測者ごとの空気（色温度）。背景だけが変わる */
+  @property --tint {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: rgba(0,0,0,0);
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse 90% 70% at 50% 105%, var(--tint) 0%, transparent 70%);
+    transition: --tint 1.2s ease;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 60px 24px 80px;
+  }
+
+  /* ヘッダー */
+  header {
+    text-align: center;
+    margin-bottom: 56px;
+    animation: fadeDown 0.8s ease both;
+  }
+
+  header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: clamp(1.6rem, 5vw, 2.8rem);
+    letter-spacing: 0.08em;
+    color: var(--gold);
+    margin-bottom: 12px;
+  }
+
+  header p {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+    line-height: 1.9;
+  }
+
+  /* コントロール */
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 48px;
+    animation: fadeDown 0.8s 0.15s ease both;
+  }
+
+  .controls label {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  #observer-select {
+    appearance: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-bottom-color: var(--gold);
+    color: var(--text);
+    font-family: 'Noto Serif JP', serif;
+    font-size: 0.88rem;
+    padding: 8px 36px 8px 14px;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.3s, background 0.3s;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23c9a84c' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+
+  #observer-select:hover,
+  #observer-select:focus {
+    border-color: var(--gold);
+    background-color: rgba(201,168,76,0.05);
+  }
+
+  #observer-select option {
+    background: #1a1a20;
+  }
+
+  /* グリッドレイアウト */
+  .container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    animation: fadeUp 0.8s 0.25s ease both;
+  }
+
+  .layer {
+    background: var(--bg);
+    padding: 28px 22px 32px;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.4s;
+  }
+
+  .layer::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: transparent;
+    transition: background 0.4s;
+  }
+
+  .layer.primary::before   { background: rgba(100,160,240,0.6); }
+  .layer.secondary::before { background: rgba(240,180,60,0.6); }
+  .layer.tertiary::before  { background: rgba(200,100,120,0.6); }
+
+  /* 層番号と見出し */
+  .layer-number {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .layer h3 {
+    font-weight: 400;
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    color: var(--text);
+    margin-bottom: 22px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ① 第一性質 */
+  #fact-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  #fact-list li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .fact-key {
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: rgba(100,160,240,0.7);
+    text-transform: uppercase;
+  }
+
+  .fact-key em {
+    font-style: normal;
+    margin-left: 0.9em;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+
+  .fact-value {
+    font-size: 0.9rem;
+    color: var(--text);
+  }
+
+  /* ② 第二性質 */
+  #visual-output {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 16px;
+  }
+
+  #sun-orb {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 38%, #fff7e0, #ffb820);
+    box-shadow:
+      0 0 calc(18px * var(--intensity)) calc(6px * var(--intensity)) rgba(255,184,32,0.5),
+      0 0 calc(40px * var(--intensity)) rgba(255,140,0,0.3);
+    filter: brightness(calc(0.7 + 0.5 * var(--intensity)));
+    transition: box-shadow 0.6s ease, filter 0.6s ease, transform 0.6s ease;
+  }
+
+  #sun-orb.active {
+    animation: pulse 2.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+
+  #perception-text {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    line-height: 1.8;
+    text-align: center;
+    min-height: 3em;
+    transition: opacity 0.4s;
+  }
+
+  /* ③ 第三性質 */
+  .tertiary { background: var(--bg); }
+
+  #meaning-card {
+    padding: 18px 16px;
+    background: var(--gold-dim);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-left: 3px solid var(--gold);
+    transition: opacity 0.4s, transform 0.4s;
+  }
+
+  #meaning-text {
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.05rem;
+    line-height: 1.7;
+    color: var(--text);
+    min-height: 2.5em;
+    display: flex;
+    align-items: center;
+  }
+
+  #meaning-text.out { opacity: 0; transform: translateY(4px); }
+
+  #meaning-text.empty {
+    color: var(--text-muted);
+    font-style: normal;
+    font-size: 0.82rem;
+  }
+
+  /* ポップイン演出 */
+  #meaning-card.flash {
+    animation: cardFlash 0.35s ease;
+  }
+
+  @keyframes cardFlash {
+    0%   { opacity: 0.3; transform: translateY(4px); }
+    100% { opacity: 1;   transform: translateY(0); }
+  }
+
+  /* ページ入場アニメーション */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* 切替時：第一層は動かず、第二・第三層の上端線だけが順に灯る */
+  @keyframes barPulse {
+    0%   { opacity: 0; }
+    40%  { opacity: 1; filter: brightness(2); }
+    100% { opacity: 1; filter: none; }
+  }
+  .container.flow .layer.secondary::before { animation: barPulse 0.9s 0.1s ease both; }
+  .container.flow .layer.tertiary::before  { animation: barPulse 0.9s 0.45s ease both; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+
+  /* レスポンシブ */
+  @media (max-width: 640px) {
+    .container { grid-template-columns: 1fr; }
+    .layer::before { width: 2px; height: auto; top: 0; bottom: 0; right: auto; }
+  }
+
+  .controls { flex-wrap: wrap; margin-bottom: 20px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 40px; font-size: .78rem; }
+  .chips button, .tgl { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); font: inherit; padding: 6px 12px; cursor: pointer; transition: .3s; }
+  .chips button.on, .tgl.on { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
+  .chips button:disabled { opacity: .3; cursor: default; }
+  .chips .lbl { align-self: center; color: var(--text-muted); font-size: .72rem; letter-spacing: .08em; }
+  #cues { display: flex; gap: 8px; justify-content: center; font-size: .7rem; color: var(--gold); margin-bottom: 12px; }
+  #cues span { border: 1px solid rgba(240,180,60,.4); padding: 2px 8px; transition: opacity .6s; }
+  #cond-fact { font-size: .72rem; color: rgba(240,180,60,.75); text-align: center; margin-top: 10px; line-height: 1.7; }
+  .fb { display: flex; align-items: center; gap: 8px; font-size: .68rem; color: var(--text-muted); margin-top: 6px; }
+  .fb span { width: 2.4em; } .fb b { flex: 1; height: 3px; background: var(--border); } .fb i { display: block; height: 100%; background: rgba(240,180,60,.6); transition: width .6s; }
+  #attn { font-size: .74rem; color: var(--text-muted); margin-top: 12px; text-align: center; line-height: 1.7; }
+  .divider { margin: 36px 0 20px; text-align: center; font-size: .72rem; letter-spacing: .06em; line-height: 1.8; color: var(--text-muted); border-top: 1px dashed rgba(255,255,255,.15); padding-top: 16px; }
+  .act { border: 1px dashed var(--border); padding: 22px 22px 22px 26px; margin-bottom: 12px; position: relative; }
+  .act::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; }
+  #l4::before { background: rgba(110,190,170,.6); } #l5::before { background: rgba(170,140,220,.6); }
+  .big { font-family: 'Cormorant Garamond','Noto Serif JP',serif; font-size: 1.05rem; line-height: 1.7; transition: opacity .2s; }
+  .note { font-size: .72rem; color: var(--text-muted); margin-top: 10px; line-height: 1.7; }
+  #steps { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  #steps li { font-size: .84rem; padding: 8px 12px; border-left: 2px solid var(--border); opacity: .28; transition: .4s; }
+  #steps li.on { opacity: 1; border-color: rgba(170,140,220,.7); }
+  #steps small { display: block; font-size: .64rem; color: var(--text-muted); }
+  details { border: 1px solid var(--border); padding: 14px 18px; margin: 28px 0 12px; }
+  summary { cursor: pointer; font-size: .85rem; color: var(--gold); }
+  .er { margin-top: 14px; padding-left: 12px; border-left: 2px solid var(--border); font-size: .84rem; line-height: 1.7; }
+  .er small { display: block; font-size: .66rem; color: var(--text-muted); }
+  .er b { font-weight: 400; font-size: .74rem; } .bad { color: rgb(220,110,120); } .good { color: rgb(120,190,150); }
+  #cmp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-top: 2px solid var(--gold); padding: 16px; font-size: .8rem; line-height: 1.7; }
+  .card h4 { font-weight: 400; color: var(--gold); margin-bottom: 8px; }
+  .card p small { display: block; font-size: .62rem; color: var(--text-muted); margin-top: 6px; }
+  #cmp-fact { font-size: .8rem; color: var(--text-muted); text-align: center; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Nature of Reality<br>The Five Layers</h1>
+    <p>観測者と条件を切り替えて<br>同じ「事実（太陽）」が知覚・解釈・行動・社会へ<br>どう展開するか確認してください</p>
+  </header>
+
+  <section class="controls">
+    <label for="observer-select">観測者（Context）</label>
+    <select id="observer-select">
+      <option value="">— 観測者を選択 —</option>
+      <option value="default">標準的な観測者</option>
+      <option value="desert">砂漠の民</option>
+      <option value="tundra">凍土の民</option>
+      <option value="worker">過重労働中の労働者</option>
+      <option value="homesick">帰路につく人</option>
+    </select>
+    <button class="tgl" id="cmp-btn">比較</button>
+  </section>
+  <div class="chips" id="conds"></div>
+
+  <div id="flow-wrap">
+    <main class="container">
+      <div class="layer primary">
+        <p class="layer-number">Layer I</p>
+        <h3>① 第一性質（事実／客観領域）</h3>
+        <ul id="fact-list"></ul>
+      </div>
+      <div class="layer secondary">
+        <p class="layer-number">Layer II</p>
+        <h3>② 第二性質（現象／知覚領域）</h3>
+        <div id="visual-output"><div id="sun-orb"></div></div>
+        <div id="cues"></div>
+        <p id="perception-text" aria-live="polite"></p>
+        <p id="cond-fact"></p>
+        <div id="filters"></div>
+        <p id="attn"></p>
+      </div>
+      <div class="layer tertiary">
+        <p class="layer-number">Layer III</p>
+        <h3>③ 第三性質（解釈／物語領域）</h3>
+        <div id="meaning-card"><p id="meaning-text" class="empty" aria-live="polite">観測者を選択してください</p></div>
+      </div>
+    </main>
+
+    <div class="divider">▲ 認識と解釈の構造（第一〜三層）<br>▼ その後に生じる作用（第四・第五層）― 「性質」ではありません</div>
+
+    <section class="act" id="l4">
+      <p class="layer-number">Layer IV</p>
+      <h3>④ 行動</h3>
+      <p class="big" id="act-text">—</p>
+      <p class="note">行動は世界側を変えます（日陰に入る、環境が改まる）。太陽そのもの（第一層）は変わりません。行動が観測条件を変えることもあります。</p>
+    </section>
+
+    <section class="act" id="l5">
+      <p class="layer-number">Layer V</p>
+      <h3>⑤ 社会的伝播</h3>
+      <ol id="steps"></ol>
+      <button class="tgl" id="next">次へ ▸</button>
+      <p class="note">↺ 社会に根づいた規範や知識は、個人の「知識・経験」フィルターを形づくります。</p>
+    </section>
+
+    <details id="err">
+      <summary>認識の正確性 ― 事実・認識・誤認</summary>
+      <div class="er"><small>事実についての主張 → 第一層と照合</small>太陽は地球の周囲を回っている<br><b class="bad">不一致（誤認）</b></div>
+      <div class="er"><small>見えの記述 → 第二層と照合</small>太陽は地球の周囲を回っているように見える<br><b class="good">正確</b></div>
+      <div class="er"><small>事実についての主張 → 第一層と照合</small>地球が太陽の周囲を公転している<br><b class="good">一致</b></div>
+      <p class="note">錯覚は知覚の誤りではありません。誤認は「見え」から「事実」へ移る推論で生じます。第一層は固定されているので照合でき、解釈の多様性（第三層）が「どれも等しく正しい」ことにはなりません。</p>
+    </details>
+  </div>
+
+  <section id="cmp" hidden>
+    <div class="chips" id="cmp-axis"></div>
+    <div class="chips" id="cmp-sel"></div>
+    <p id="cmp-fact"></p>
+    <div id="cmp-grid"></div>
+  </section>
+</div>
+
+<script>
+  const FACTS = [
+    ['COMPOSITION','組成','水素・ヘリウム'],
+    ['DIAMETER','直径','139万 km'],
+    ['SURFACE TEMP','表面温度','約 6,000 度'],
+  ];
+  const PERCEPTION = '強烈な輝きと熱的な皮膚感覚';
+  const F = ['経験','欲求','恐怖','期待','知識'], CUE = ['輝き','熱','光の角度'];
+
+  // 観測者：w=フィルターの重み(経験/欲求/恐怖/期待/知識)、c=感覚素材への注意(輝き/熱/光の角度)
+  const OBS = {
+    default:  { n:'標準的な観測者', t:'生命の源としての恒星', a:'感謝する',
+      w:[.5,.3,.1,.4,.6], c:[.8,.6,.5], at:'光と温もり全体に開かれている', tint:'rgba(255,200,90,0.10)',
+      s:['家族や友人と語り合う','「太陽は恵み」という共通理解','祭り・暦・祝日','感謝の習慣が文化として根づく'] },
+    desert:   { n:'砂漠の民', t:'死をもたらす火輪', a:'避難する（日陰・夜間へ）',
+      w:[.8,.9,.9,.1,.5], c:[.9,1,.3], at:'熱と水の乏しさに向かう', tint:'rgba(255,120,40,0.17)',
+      s:['隊商の仲間と伝え合う','「昼は動くな」という共通認識','夜間移動の掟・慣習','移動の時間帯が社会的に組織される'] },
+    tundra:   { n:'凍土の民', t:'絶望を照らす陽光', a:'わずかな光を求めて外に出る',
+      w:[.7,.9,.3,.6,.4], c:[.5,.9,.4], at:'体を温める熱の有無に向かう', tint:'rgba(120,170,255,0.14)',
+      s:['隣人と語り合う','「光が足りない季節」という共通認識','日照を確保する住宅・休暇の仕組み','冬の暮らしの設計が変わる'] },
+    worker:   { n:'過重労働中の労働者', t:'休息を奪う烈日', a:'労働環境の改善を求める',
+      w:[.6,.8,.4,.1,.3], c:[.9,.7,.2], at:'眩しさと消耗に向かう', tint:'rgba(150,165,155,0.13)',
+      s:['同僚と共有する','「この環境はおかしい」という集団的認識','熱中症対策・労働基準','休憩・作業時間が制度として改まる'] },
+    homesick: { n:'帰路につく人', t:'明日への希望を映す夕景', a:'前進する（家路を歩む）',
+      w:[.5,.6,.1,.9,.3], c:[.4,.3,1], at:'沈む光の角度と色に向かう', tint:'rgba(255,100,60,0.16)',
+      s:['言葉や歌で語り継ぐ','「夕焼けは帰る場所の象徴」という共通認識','夕焼けを題材にした文化・慣習','帰路の情景が共有された記憶になる'] },
+  };
+  const STEP = ['個人の解釈','他者との共有','集団的な認識','社会規範・制度','社会的現実への作用'];
+
+  // 観測条件：標準的な観測者と過重労働中の労働者にのみ適用。i=光の強さ（状況の事実）
+  const COND = {
+    dawn:    { n:'朝日', i:.9,  f:'太陽高度は低く、光は長い大気を通る',
+      default:{t:'一日の始まりを告げる光', a:'新しい一日に向けて動き出す'}, worker:{t:'また始まる長い一日の号砲', a:'身支度を急ぐ'} },
+    noon:    { n:'真昼', i:1.8, f:'太陽高度は高く、光は強く直下に届く',
+      default:{t:'頭上から照りつける力', a:'日陰を選ぶ'}, worker:{t:'限界を知らせる熱', a:'休憩を要求する'} },
+    dusk:    { n:'夕日', i:1.0, f:'太陽高度は低く、光は赤みを帯びる',
+      default:{t:'一日の終わりの静けさ', a:'立ち止まって眺める'}, worker:{t:'ようやく訪れた解放の光', a:'帰り支度をする'} },
+    drought: { n:'日照り', i:1.9, f:'雨のない日が続いている',
+      default:{t:'雨を奪い続ける空の主', a:'水を節約し備える'}, worker:{t:'いつ終わるともしれない消耗', a:'作業の中断基準を求める'} },
+    winter:  { n:'厳冬の日差し', i:1.1, f:'気温が低く、久しぶりに日が差している',
+      default:{t:'待ち望んだ恵みの温もり', a:'日向に出て浴びる'}, worker:{t:'束の間の慰め', a:'休憩を日向でとる'} },
+  };
+  const ok = o => o === 'default' || o === 'worker';
+  const view = (o, c) => { const b = OBS[o], v = (c && ok(o) && COND[c][o]) || {}; return { t: v.t || b.t, a: v.a || b.a }; };
+
+  const $ = id => document.getElementById(id);
+  const root = document.documentElement, container = document.querySelector('.container');
+  const st = { o:'', c:'', step:1, cmp:false, ax:'obs', sel:['default','worker'] };
+  let swapTimer;
+
+  FACTS.forEach(([k,l,v]) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="fact-key">${k}<em>${l}</em></span><span class="fact-value">${v}</span>`;
+    $('fact-list').appendChild(li);
+  });
+  $('conds').innerHTML = '<span class="lbl">観測条件</span>' + Object.entries(COND).map(([k,v]) => `<button data-c="${k}">${v.n}</button>`).join('');
+
+  function render(flow) {
+    const { o, c } = st, on = !!o, B = OBS[o], V = on && view(o, c), cc = on && ok(o) && c;
+    $('perception-text').textContent = on ? PERCEPTION : '';
+    root.style.setProperty('--intensity', on ? (cc ? COND[c].i : 1.5) : 1);
+    $('sun-orb').classList.toggle('active', on);
+    root.style.setProperty('--tint', on ? B.tint : 'rgba(0,0,0,0)');
+    $('cond-fact').textContent = cc ? '状況：' + COND[c].f : '';
+    $('cues').innerHTML = on ? CUE.map((k,i) => `<span style="opacity:${.25 + .75*B.c[i]}">${k}</span>`).join('') : '';
+    $('filters').innerHTML = on ? F.map((k,i) => `<div class="fb"><span>${k}</span><b><i style="width:${B.w[i]*100}%"></i></b></div>`).join('') : '';
+    $('attn').textContent = on ? '注意：' + B.at : '';
+    document.querySelectorAll('#conds button').forEach(b => {
+      b.disabled = !ok(o); b.classList.toggle('on', b.dataset.c === c && ok(o));
+    });
+    $('observer-select').value = o;
+    $('steps').innerHTML = STEP.map((s,i) => `<li class="${i < st.step ? 'on' : ''}"><small>${s}</small>${on ? (i ? B.s[i-1] : V.t) : '—'}</li>`).join('');
+    $('next').textContent = st.step >= 5 ? '最初から' : '次へ ▸';
+    $('next').disabled = !on;
+
+    const m = $('meaning-text'); m.classList.add('out'); clearTimeout(swapTimer);
+    swapTimer = setTimeout(() => {
+      m.textContent = on ? V.t : '観測者を選択してください';
+      m.classList.toggle('empty', !on); m.classList.remove('out');
+      $('act-text').textContent = on ? V.a : '—';
+    }, 200);
+    if (flow) { container.classList.remove('flow'); void container.offsetWidth; if (on) container.classList.add('flow'); }
+    try { history.replaceState(null, '', on ? '#' + o + (cc ? '_' + c : '') : location.pathname + location.search); } catch (e) {}
+    if (st.cmp) renderCmp();
+  }
+
+  function renderCmp() {
+    const base = ok(st.o) ? st.o : 'default';
+    $('cmp-axis').innerHTML = '<span class="lbl">比べる軸</span><button data-ax="obs" class="' + (st.ax==='obs'?'on':'') + '">観測者</button><button data-ax="cond" class="' + (st.ax==='cond'?'on':'') + '">条件（同一人物）</button>';
+    $('cmp-sel').innerHTML = st.ax === 'obs'
+      ? Object.entries(OBS).map(([k,v]) => `<button data-s="${k}" class="${st.sel.includes(k)?'on':''}">${v.n}</button>`).join('')
+      : `<span class="lbl">対象：${OBS[base].n}</span>`;
+    $('cmp-fact').innerHTML = '第一層（共通・不変）：' + FACTS.map(f => f[2]).join('／');
+    const pairs = st.ax === 'obs' ? st.sel.map(o => [o, ok(o) ? st.c : '']) : Object.keys(COND).map(c => [base, c]);
+    $('cmp-grid').innerHTML = pairs.map(([o,c]) => {
+      const v = view(o,c);
+      return `<div class="card"><h4>${OBS[o].n}${c && ok(o) ? '／' + COND[c].n : ''}</h4>
+        <p><small>知覚（注意）</small>${OBS[o].at}</p><p><small>解釈</small>${v.t}</p><p><small>行動</small>${v.a}</p><p><small>社会的現実</small>${OBS[o].s[3]}</p></div>`;
+    }).join('');
+  }
+
+  $('observer-select').addEventListener('change', e => { st.o = e.target.value; if (!ok(st.o)) st.c = ''; st.step = 1; render(true); });
+  $('conds').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; st.c = st.c === b.dataset.c ? '' : b.dataset.c; render(true); });
+  $('next').addEventListener('click', () => { st.step = st.step >= 5 ? 1 : st.step + 1; render(false); });
+  $('cmp-btn').addEventListener('click', () => {
+    st.cmp = !st.cmp; $('cmp-btn').classList.toggle('on', st.cmp);
+    $('cmp').hidden = !st.cmp; $('flow-wrap').hidden = st.cmp; if (st.cmp) renderCmp();
+  });
+  $('cmp').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ax) st.ax = b.dataset.ax;
+    if (b.dataset.s) { const i = st.sel.indexOf(b.dataset.s); if (i >= 0) { if (st.sel.length > 1) st.sel.splice(i,1); } else { st.sel.push(b.dataset.s); if (st.sel.length > 3) st.sel.shift(); } }
+    renderCmp();
+  });
+
+  // URLハッシュ（例: index.html#worker_noon）
+  const [ho, hc] = location.hash.slice(1).split('_');
+  if (ho && OBS[ho]) { st.o = ho; if (hc && COND[hc] && ok(ho)) st.c = hc; render(true); }
+</script>
+</body>
+</html>
