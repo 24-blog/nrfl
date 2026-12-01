@@ -70,10 +70,6 @@ index.html#worker_noon     過重労働中の労働者 × 真昼
 観測者：`default` `desert` `tundra` `worker` `homesick`
 条件：`dawn` `noon` `dusk` `drought` `winter`（`default` と `worker` のみ）
 
-#### 設置
-
-GitHub Pages で `index.html` を公開すれば、そのまま動きます。外部ライブラリやビルドは不要です。Google Fonts（Cormorant Garamond / Noto Serif JP）だけを外部から読み込みます。読み込めない環境でも、セリフ体で表示されます。
-
 #### 設計上の考え方
 
 - 事実と解釈は同一ではない。
